@@ -1,4 +1,6 @@
 // Service pour simuler une API REST
+import Car from '../models/Car.js';
+
 class UserService {
     constructor() {
         // Simuler une base de données locale
@@ -8,9 +10,9 @@ class UserService {
         // Données d'exemple si pas d'utilisateurs
         if (this.users.length === 0) {
             this.users = [
-                { id: 1, nom: 'Dupont', prenom: 'Jean', email: 'jean.dupont@example.com', age: 30 },
-                { id: 2, nom: 'Martin', prenom: 'Marie', email: 'marie.martin@example.com', age: 25 },
-                { id: 3, nom: 'Bernard', prenom: 'Pierre', email: 'pierre.bernard@example.com', age: 35 }
+                { id: 1, nom: 'Dupont', prenom: 'Jean', email: 'jean.dupont@example.com', age: 30, car: new Car('Toyota', 'Corolla', 2020) },
+                { id: 2, nom: 'Martin', prenom: 'Marie', email: 'marie.martin@example.com', age: 25, car: new Car('Honda', 'Civic', 2019) },
+                { id: 3, nom: 'Bernard', prenom: 'Pierre', email: 'pierre.bernard@example.com', age: 35, car: null }
             ];
             this.nextId = 4;
             this.saveToStorage();
@@ -61,8 +63,13 @@ class UserService {
             nom: userData.nom,
             prenom: userData.prenom,
             email: userData.email,
-            age: userData.age || null
+            age: userData.age || null,
+            car: null
         };
+
+        if (userData.car && userData.car.make && userData.car.model && userData.car.year) {
+            newUser.car = new Car(userData.car.make, userData.car.model, userData.car.year);
+        }
 
         this.users.push(newUser);
         this.saveToStorage();
@@ -93,8 +100,17 @@ class UserService {
             nom: userData.nom,
             prenom: userData.prenom,
             email: userData.email,
-            age: userData.age || null
+            age: userData.age || null,
+            car: this.users[index].car // Preserve existing car by default
         };
+
+        if (userData.hasOwnProperty('car')) { // Check if 'car' is part of the payload
+            if (userData.car && userData.car.make && userData.car.model && userData.car.year) {
+                updatedUser.car = new Car(userData.car.make, userData.car.model, userData.car.year);
+            } else {
+                updatedUser.car = null; // Set to null if car is explicitly provided as null/empty or invalid
+            }
+        }
 
         this.users[index] = updatedUser;
         this.saveToStorage();

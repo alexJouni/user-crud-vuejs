@@ -69,6 +69,44 @@
         <span v-if="errors.age" class="error-message">{{ errors.age }}</span>
       </div>
 
+      <div class="form-group">
+        <label for="carMake">Marque de la voiture</label>
+        <input
+            id="carMake"
+            v-model="form.carMake"
+            type="text"
+            :class="{ 'error': errors.carMake }"
+            placeholder="Entrez la marque (optionnel)"
+        >
+        <span v-if="errors.carMake" class="error-message">{{ errors.carMake }}</span>
+      </div>
+
+      <div class="form-group">
+        <label for="carModel">Modèle de la voiture</label>
+        <input
+            id="carModel"
+            v-model="form.carModel"
+            type="text"
+            :class="{ 'error': errors.carModel }"
+            placeholder="Entrez le modèle (optionnel)"
+        >
+        <span v-if="errors.carModel" class="error-message">{{ errors.carModel }}</span>
+      </div>
+
+      <div class="form-group">
+        <label for="carYear">Année de la voiture</label>
+        <input
+            id="carYear"
+            v-model.number="form.carYear"
+            type="number"
+            min="1900"
+            :max="new Date().getFullYear() + 1"
+            :class="{ 'error': errors.carYear }"
+            placeholder="Entrez l'année (optionnel)"
+        >
+        <span v-if="errors.carYear" class="error-message">{{ errors.carYear }}</span>
+      </div>
+
       <div class="form-actions">
         <router-link to="/users" class="btn btn-secondary">
           Annuler
@@ -103,9 +141,20 @@ export default {
         nom: '',
         prenom: '',
         email: '',
-        age: null
+        age: null,
+        carMake: '',
+        carModel: '',
+        carYear: '' // Using empty string, will use v-model.number for year input
       },
-      errors: {},
+      errors: {
+        nom: '',
+        prenom: '',
+        email: '',
+        age: '',
+        carMake: '',
+        carModel: '',
+        carYear: ''
+      },
       loading: false,
       submitting: false,
       message: '',
@@ -132,7 +181,13 @@ export default {
           nom: user.nom,
           prenom: user.prenom,
           email: user.email,
-          age: user.age
+          age: user.age,
+          carMake: user.car ? user.car.make : '',
+          carModel: user.car ? user.car.model : '',
+          // Ensure carYear is an empty string if null/undefined for v-model with type="number"
+          // or directly use user.car.year which might be null.
+          // If v-model.number is used with type="number", null or '' is fine.
+          carYear: user.car ? user.car.year : ''
         };
       } catch (error) {
         this.showMessage('Erreur lors du chargement de l\'utilisateur: ' + error.message, 'error');
@@ -176,7 +231,34 @@ export default {
         }
       }
 
-      return Object.keys(this.errors).length === 0;
+      // Car fields validation
+      this.errors.carMake = '';
+      this.errors.carModel = '';
+      this.errors.carYear = '';
+
+      const carFieldsEntered = this.form.carMake.trim() || this.form.carModel.trim() || (this.form.carYear !== '' && this.form.carYear !== null);
+
+      if (carFieldsEntered) {
+        if (!this.form.carMake.trim()) {
+          this.errors.carMake = 'La marque est requise si un détail de voiture est renseigné.';
+        }
+        if (!this.form.carModel.trim()) {
+          this.errors.carModel = 'Le modèle est requis si un détail de voiture est renseigné.';
+        }
+
+        if (this.form.carYear === '' || this.form.carYear === null) {
+          this.errors.carYear = 'L\'année est requise si un détail de voiture est renseigné.';
+        } else {
+          const year = Number(this.form.carYear); // v-model.number might leave it as string if input is not strictly numeric
+          if (isNaN(year)) {
+            this.errors.carYear = 'L\'année doit être un nombre.';
+          } else if (year < 1900 || year > new Date().getFullYear() + 1) {
+            this.errors.carYear = `L'année doit être entre 1900 et ${new Date().getFullYear() + 1}.`;
+          }
+        }
+      }
+
+      return Object.keys(this.errors).every(key => !this.errors[key]);
     },
 
     isValidEmail(email) {
@@ -198,8 +280,25 @@ export default {
           nom: this.form.nom.trim(),
           prenom: this.form.prenom.trim(),
           email: this.form.email.trim(),
-          age: this.form.age || null
+          age: this.form.age || null,
+          car: null // Initialize car as null
         };
+
+        // Populate car object if validation passed and car fields are filled
+        // (validateForm would have set errors if they were partially filled or invalid)
+        if (this.form.carMake.trim() &&
+            this.form.carModel.trim() &&
+            (this.form.carYear !== '' && this.form.carYear !== null) && // Year is present
+            !this.errors.carMake &&
+            !this.errors.carModel &&
+            !this.errors.carYear) {
+
+          userData.car = {
+            make: this.form.carMake.trim(),
+            model: this.form.carModel.trim(),
+            year: Number(this.form.carYear) // Already validated as a number in range by validateForm
+          };
+        }
 
         if (this.isEditing) {
           await userService.updateUser(this.id, userData);

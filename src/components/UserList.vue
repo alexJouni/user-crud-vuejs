@@ -38,6 +38,7 @@
                     <th>Prénom</th>
                     <th>Email</th>
                     <th>Âge</th>
+                    <th>Voiture</th>
                     <th>Actions</th>
                 </tr>
                 </thead>
@@ -48,6 +49,14 @@
                     <td>{{ user.prenom }}</td>
                     <td>{{ user.email }}</td>
                     <td>{{ user.age || 'N/A' }}</td>
+                    <td>
+                        <span v-if="user.car && user.car.make && user.car.model">
+                          {{ user.car.make }} {{ user.car.model }} ({{ user.car.year }})
+                        </span>
+                        <span v-else>
+                          N/A
+                        </span>
+                    </td>
                     <td class="actions">
                         <router-link
                             :to="`/users/edit/${user.id}`"
