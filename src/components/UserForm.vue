@@ -69,42 +69,36 @@
         <span v-if="errors.age" class="error-message">{{ errors.age }}</span>
       </div>
 
+      <!-- Car Selection Dropdown -->
       <div class="form-group">
-        <label for="carMake">Marque de la voiture</label>
-        <input
-            id="carMake"
-            v-model="form.carMake"
-            type="text"
-            :class="{ 'error': errors.carMake }"
-            placeholder="Entrez la marque (optionnel)"
-        >
-        <span v-if="errors.carMake" class="error-message">{{ errors.carMake }}</span>
+        <label for="carSelection">Voiture assignée</label>
+        <select id="carSelection" v-model="selectedCarId" @change="handleCarSelectionChange" class="form-control">
+          <option value="">-- Aucune voiture --</option>
+          <option v-for="car in availableCars" :key="car.id" :value="car.id">
+            {{ car.make }} {{ car.model }} ({{ car.year }})
+          </option>
+          <option value="addNew">-- Ajouter une nouvelle voiture --</option>
+        </select>
       </div>
 
-      <div class="form-group">
-        <label for="carModel">Modèle de la voiture</label>
-        <input
-            id="carModel"
-            v-model="form.carModel"
-            type="text"
-            :class="{ 'error': errors.carModel }"
-            placeholder="Entrez le modèle (optionnel)"
-        >
-        <span v-if="errors.carModel" class="error-message">{{ errors.carModel }}</span>
-      </div>
-
-      <div class="form-group">
-        <label for="carYear">Année de la voiture</label>
-        <input
-            id="carYear"
-            v-model.number="form.carYear"
-            type="number"
-            min="1900"
-            :max="new Date().getFullYear() + 1"
-            :class="{ 'error': errors.carYear }"
-            placeholder="Entrez l'année (optionnel)"
-        >
-        <span v-if="errors.carYear" class="error-message">{{ errors.carYear }}</span>
+      <!-- Conditional fields for adding a new car -->
+      <div v-if="selectedCarId === 'addNew'">
+        <h3>Détails de la nouvelle voiture</h3>
+        <div class="form-group">
+          <label for="carMakeNew">Marque de la voiture *</label> <!-- Changed id to avoid conflict if old fields were kept -->
+          <input id="carMakeNew" v-model="form.carMake" type="text" :class="{ 'error': errors.carMake }" placeholder="Entrez la marque">
+          <span v-if="errors.carMake" class="error-message">{{ errors.carMake }}</span>
+        </div>
+        <div class="form-group">
+          <label for="carModelNew">Modèle de la voiture *</label> <!-- Changed id -->
+          <input id="carModelNew" v-model="form.carModel" type="text" :class="{ 'error': errors.carModel }" placeholder="Entrez le modèle">
+          <span v-if="errors.carModel" class="error-message">{{ errors.carModel }}</span>
+        </div>
+        <div class="form-group">
+          <label for="carYearNew">Année de la voiture *</label> <!-- Changed id -->
+          <input id="carYearNew" v-model.number="form.carYear" type="number" :min="1900" :max="new Date().getFullYear() + 1" :class="{ 'error': errors.carYear }" placeholder="Entrez l'année">
+          <span v-if="errors.carYear" class="error-message">{{ errors.carYear }}</span>
+        </div>
       </div>
 
       <div class="form-actions">
@@ -126,6 +120,7 @@
 
 <script>
 import userService from '../services/userService.js';
+import carService from '../services/carService.js'; // New
 
 export default {
   name: 'UserForm',
@@ -146,14 +141,16 @@ export default {
         carModel: '',
         carYear: '' // Using empty string, will use v-model.number for year input
       },
+      availableCars: [],   // New: For dropdown
+      selectedCarId: '', // New: To track selection. '' could mean no car, 'addNew' for new entry, or car.id
       errors: {
         nom: '',
         prenom: '',
         email: '',
         age: '',
-        carMake: '',
-        carModel: '',
-        carYear: ''
+        carMake: '', // Stays for "add new" validation
+        carModel: '',// Stays for "add new" validation
+        carYear: ''  // Stays for "add new" validation
       },
       loading: false,
       submitting: false,
@@ -167,13 +164,57 @@ export default {
     }
   },
   async mounted() {
+    this.loading = true; // General loading for the form
+    const promises = [];
     if (this.isEditing) {
-      await this.loadUser();
+      // loadUser might depend on availableCars, ensure it's loaded first or they are loaded in a way that handles this dependency.
+      // For now, pushing them into Promise.all. loadUser will need to be aware availableCars might not be there when it runs if not careful.
+      // However, the plan is for loadUser to use availableCars, so loadAvailableCars should ideally complete first.
+      // Let's ensure loadAvailableCars is pushed first.
+      promises.push(this.loadAvailableCars());
+      promises.push(this.loadUser()); // Existing user load
+    } else {
+      promises.push(this.loadAvailableCars()); // Still load cars for new user form
+    }
+
+    try {
+      await Promise.all(promises);
+    } catch (error) {
+      // Error handling can be more specific if needed
+      this.showMessage('Erreur lors du chargement initial des données: ' + (error.message || error), 'error');
+    } finally {
+      this.loading = false;
     }
   },
   methods: {
+    async loadAvailableCars() {
+      // this.loading = true; // Handled by main mounted loading
+      try {
+        this.availableCars = await carService.getAllCars();
+      } catch (error) {
+        console.error('Failed to load available cars:', error);
+        this.showMessage('Impossible de charger la liste des voitures disponibles.', 'error');
+        // availableCars will remain empty, dropdown won't show them
+      } finally {
+        // this.loading = false; // Handled by main mounted loading
+      }
+    },
+
+    handleCarSelectionChange() {
+      if (this.selectedCarId !== 'addNew') {
+        this.form.carMake = '';
+        this.form.carModel = '';
+        this.form.carYear = '';
+        this.errors.carMake = '';
+        this.errors.carModel = '';
+        this.errors.carYear = '';
+      }
+      // If 'addNew' is selected, user will fill the fields.
+      // Validation will trigger if they try to submit without filling them.
+    },
+
     async loadUser() {
-      this.loading = true;
+      // this.loading = true; // Handled by main mounted loading
       this.message = '';
       try {
         const user = await userService.getUserById(this.id);
@@ -181,16 +222,40 @@ export default {
           nom: user.nom,
           prenom: user.prenom,
           email: user.email,
-          age: user.age,
-          carMake: user.car ? user.car.make : '',
-          carModel: user.car ? user.car.model : '',
-          // Ensure carYear is an empty string if null/undefined for v-model with type="number"
-          // or directly use user.car.year which might be null.
-          // If v-model.number is used with type="number", null or '' is fine.
-          carYear: user.car ? user.car.year : ''
+          age: user.age
+          // carMake, carModel, carYear for the form are handled below based on selectedCarId
         };
+
+        if (user.car) {
+          // Ensure user.car.year is a number for comparison if it might be a string
+          const userCarYear = typeof user.car.year === 'string' ? parseInt(user.car.year) : user.car.year;
+
+          const matchedCar = this.availableCars.find(
+            c => c.make === user.car.make &&
+                 c.model === user.car.model &&
+                 c.year === userCarYear
+          );
+          if (matchedCar) {
+            this.selectedCarId = matchedCar.id;
+            // Clear manual car input fields as we found a match in the list
+            this.form.carMake = '';
+            this.form.carModel = '';
+            this.form.carYear = '';
+          } else {
+            // If no match, it's a custom car; set to 'addNew' and populate fields
+            this.selectedCarId = 'addNew';
+            this.form.carMake = user.car.make;
+            this.form.carModel = user.car.model;
+            this.form.carYear = userCarYear;
+          }
+        } else {
+          this.selectedCarId = ''; // No car assigned
+          this.form.carMake = '';
+          this.form.carModel = '';
+          this.form.carYear = '';
+        }
       } catch (error) {
-        this.showMessage('Erreur lors du chargement de l\'utilisateur: ' + error.message, 'error');
+        this.showMessage('Erreur lors du chargement de l\'utilisateur: ' + (error.message || error), 'error');
         // Rediriger vers la liste en cas d'erreur
         setTimeout(() => {
           this.$router.push('/users');
@@ -232,33 +297,42 @@ export default {
       }
 
       // Car fields validation
-      this.errors.carMake = '';
+      this.errors.carMake = ''; // Reset car errors
       this.errors.carModel = '';
       this.errors.carYear = '';
 
-      const carFieldsEntered = this.form.carMake.trim() || this.form.carModel.trim() || (this.form.carYear !== '' && this.form.carYear !== null);
-
-      if (carFieldsEntered) {
+      if (this.selectedCarId === 'addNew') {
+        // Validate carMake
         if (!this.form.carMake.trim()) {
-          this.errors.carMake = 'La marque est requise si un détail de voiture est renseigné.';
-        }
-        if (!this.form.carModel.trim()) {
-          this.errors.carModel = 'Le modèle est requis si un détail de voiture est renseigné.';
+          this.errors.carMake = 'La marque est requise pour une nouvelle voiture.';
+        } else if (this.form.carMake.trim().length < 2) {
+          this.errors.carMake = 'La marque doit avoir au moins 2 caractères.';
         }
 
-        if (this.form.carYear === '' || this.form.carYear === null) {
-          this.errors.carYear = 'L\'année est requise si un détail de voiture est renseigné.';
+        // Validate carModel
+        if (!this.form.carModel.trim()) {
+          this.errors.carModel = 'Le modèle est requis pour une nouvelle voiture.';
+        } else if (this.form.carModel.trim().length < 1) { // Assuming model can be 1 char
+             this.errors.carModel = 'Le modèle doit avoir au moins 1 caractère.';
+        }
+
+
+        // Validate carYear
+        const year = this.form.carYear; // v-model.number should make it a number or null/empty string
+        if (year === null || year === '') { // Check for empty or null
+          this.errors.carYear = 'L\'année est requise pour une nouvelle voiture.';
         } else {
-          const year = Number(this.form.carYear); // v-model.number might leave it as string if input is not strictly numeric
-          if (isNaN(year)) {
-            this.errors.carYear = 'L\'année doit être un nombre.';
-          } else if (year < 1900 || year > new Date().getFullYear() + 1) {
+          const yearNum = Number(year); // Ensure it's a number for isNaN and range checks
+          if (isNaN(yearNum)) {
+            this.errors.carYear = 'L\'année doit être un nombre valide.';
+          } else if (yearNum < 1900 || yearNum > new Date().getFullYear() + 1) {
             this.errors.carYear = `L'année doit être entre 1900 et ${new Date().getFullYear() + 1}.`;
           }
         }
       }
+      // No specific validation needed if selecting an existing car or no car.
 
-      return Object.keys(this.errors).every(key => !this.errors[key]);
+      return Object.values(this.errors).every(errMsg => !errMsg); // Check if any error message string is present
     },
 
     isValidEmail(email) {
@@ -284,21 +358,47 @@ export default {
           car: null // Initialize car as null
         };
 
-        // Populate car object if validation passed and car fields are filled
-        // (validateForm would have set errors if they were partially filled or invalid)
-        if (this.form.carMake.trim() &&
-            this.form.carModel.trim() &&
-            (this.form.carYear !== '' && this.form.carYear !== null) && // Year is present
-            !this.errors.carMake &&
-            !this.errors.carModel &&
-            !this.errors.carYear) {
+        // Car assignment logic
+        if (this.selectedCarId && this.selectedCarId !== 'addNew' && this.selectedCarId !== '') {
+          const carFromList = this.availableCars.find(c => c.id === this.selectedCarId);
+          if (carFromList) {
+            // Assign a copy of the selected car's details
+            userData.car = { make: carFromList.make, model: carFromList.model, year: carFromList.year };
+          }
+        } else if (this.selectedCarId === 'addNew') {
+          // Validation should have ensured these fields are filled and valid if 'addNew' was selected
+          if (!this.errors.carMake && !this.errors.carModel && !this.errors.carYear &&
+              this.form.carMake.trim() && this.form.carModel.trim() &&
+              (this.form.carYear !== '' && this.form.carYear !== null)) {
 
-          userData.car = {
-            make: this.form.carMake.trim(),
-            model: this.form.carModel.trim(),
-            year: Number(this.form.carYear) // Already validated as a number in range by validateForm
-          };
+            const newCarDetails = {
+              make: this.form.carMake.trim(),
+              model: this.form.carModel.trim(),
+              year: Number(this.form.carYear) // Already validated
+            };
+            userData.car = newCarDetails; // Assign the new car details to the user
+
+            // Ensure this car exists in the central CarService list
+            try {
+              await carService.findOrCreateCar(newCarDetails);
+              // Optionally, refresh availableCars if staying on page, but redirect handles it
+              // await this.loadAvailableCars();
+            } catch (carServiceError) {
+              console.error("Failed to add/update car in CarService:", carServiceError);
+              // Decide if this is a fatal error for the user submission.
+              // For now, user's car assignment proceeds, but we show a message.
+              this.showMessage("Attention: La voiture a été assignée à l'utilisateur, mais une erreur est survenue lors de son ajout à la liste principale des voitures : " + carServiceError.message, 'error');
+              // To make it fatal, you could re-throw or set a submission error and return.
+            }
+          } else {
+            // This case should ideally not be reached if validateForm is correct and submitForm is called after it.
+            // It means 'addNew' was selected, but fields were invalid/empty, yet validateForm passed.
+            // Or, fields are empty but there were no errors (e.g. if user cleared them after validation ran somehow)
+             console.warn("SubmitForm: 'addNew' selected but car details are invalid or incomplete without validation errors.");
+             userData.car = null; // Default to no car if something went wrong here
+          }
         }
+        // If selectedCarId is '', userData.car remains null.
 
         if (this.isEditing) {
           await userService.updateUser(this.id, userData);
