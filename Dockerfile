@@ -1,28 +1,52 @@
-# Étape 1 : Base Node pour dev et build
+# Étape 1 : Base Node pour installer les dépendances et copier les sources
 FROM node:20-alpine AS base
 WORKDIR /app
 
+# Copier les fichiers de dépendances et installer toutes les dépendances (pour build)
 COPY package*.json ./
 RUN npm ci
 
-COPY src/ ./src/
-COPY webpack.config.js ./
-COPY index.html ./
+# Copier le reste des fichiers nécessaires pour le build
+COPY . .
+# Alternativement, pour être plus explicite et éviter de copier des fichiers inutiles :
+# COPY src/ ./src/
+# COPY babel.config.js .
+# COPY index.html .
+# COPY webpack.base.config.js .
+# COPY webpack.client.config.js .
+# COPY webpack.server.config.js .
+# COPY server.js . # server.js n'est pas nécessaire pour le build, mais pour l'étape prod
 
-# Étape 2 : Développement
+# Étape 2 : Développement (pour le mode CSR dev)
 FROM base AS dev
+# Cette étape hérite de WORKDIR /app et de toutes les sources copiées dans 'base'
 ENV NODE_ENV=development
-EXPOSE 8080
-CMD ["npx", "webpack-dev-server", "--config", "webpack.config.js", "--mode", "development", "--host", "0.0.0.0"]
+EXPOSE 8080 # Port du webpack-dev-server
+# La commande CMD doit être dans le contexte du WORKDIR /app
+CMD ["npx", "webpack-dev-server", "--config", "webpack.client.config.js", "--mode", "development", "--host", "0.0.0.0"]
 
-# Étape 3 : Build production
+# Étape 3 : Build production (client et serveur)
 FROM base AS build
+# Cette étape hérite de WORKDIR /app et de toutes les sources copiées dans 'base'
 ENV NODE_ENV=production
-RUN npm run build
+# Assurez-vous que toutes les sources sont là si vous n'avez pas fait COPY . . dans base
+# RUN npm prune --production # Si vous voulez nettoyer les devDependencies avant build (optionnel)
+RUN npm run build # Construit les bundles client et serveur dans /app/dist
 
-# Étape 4 : Serveur nginx
-FROM nginx:1.25-alpine AS prod
-COPY --from=build /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+# Étape 4 : Production SSR Node Server
+FROM node:20-alpine AS prod
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Copier les fichiers de package et installer uniquement les dépendances de production
+COPY package*.json ./
+RUN npm ci --omit=dev # Installe uniquement les deps de prod en utilisant package-lock.json
+
+# Copier les artefacts construits depuis l'étape 'build'
+COPY --from=build /app/dist ./dist
+
+# Copier le script serveur qui va exécuter l'application
+COPY server.js .
+
+EXPOSE 3000 # Port sur lequel notre serveur Node.js va écouter
+CMD ["npm", "run", "serve:ssr"] # Lance 'NODE_ENV=production node server.js'
