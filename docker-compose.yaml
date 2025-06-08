@@ -42,19 +42,6 @@ services:
       vue-build:
         condition: service_completed_successfully
 
-
-  # CSR/SSC Mode Service (Nginx serving static client-side app)
-  vue-ssc:
-    image: nginx:1.25-alpine
-    ports:
-      - "8082:80" # CSR/SSC app accessible on host port 8082
-    volumes:
-      - ./nginx-ssc.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./dist/client:/usr/share/nginx/html:ro # Serve from dist/client
-    depends_on:
-      vue-build:
-        condition: service_completed_successfully
-
   # Helper service to build 'dist' artifacts
   vue-build:
     build:
