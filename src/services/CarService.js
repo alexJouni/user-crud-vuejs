@@ -9,10 +9,10 @@ class CarService {
     this.nextId = this._getNextId();
 
     // Sample data if localStorage is empty
-    if (this.cars.length === 0) {
+    if (this.cars.length == 0) {
       this.cars = [
         // Ensure sample data also uses this.nextId++ for consistency
-        new Car('Toyota', 'Camry', 2021), // ID will be assigned by createCar or similar logic if we make them go through it
+        new Car('Toyata', 'Camry', 2021), // ID will be assigned by createCar or similar logic if we make them go through it
         new Car('Honda', 'Accord', 2022),
         new Car('Ford', 'Mustang', 2020),
         new Car('Tesla', 'Model 3', 2023)
@@ -61,17 +61,14 @@ class CarService {
   }
 
   // Simulates API delay
-  async _delay(ms = 200) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
+  
   async getAllCars() {
-    await this._delay();
+   
     return this.cars.map(c => ({ ...c })); // Return copies
   }
 
   async getCarById(id) {
-    await this._delay();
+   
     const carId = parseInt(id);
     const car = this.cars.find(c => c.id === carId);
     if (!car) {
@@ -81,7 +78,7 @@ class CarService {
   }
 
   async createCar(carData) {
-    await this._delay();
+   
     if (!carData.make || !carData.model || !carData.year) {
       throw new Error('Make, model, and year are required for a car.');
     }
@@ -106,7 +103,7 @@ class CarService {
   }
 
   async updateCar(id, carData) {
-    await this._delay();
+   
     const carId = parseInt(id);
     const index = this.cars.findIndex(c => c.id === carId);
 
@@ -142,7 +139,7 @@ class CarService {
   }
 
   async deleteCar(id) {
-    await this._delay();
+   
     const carId = parseInt(id);
     const index = this.cars.findIndex(c => c.id === carId);
     if (index === -1) {
@@ -154,7 +151,7 @@ class CarService {
   }
 
   async findOrCreateCar(carData) {
-    await this._delay(); // Add delay here too for consistency
+    // Add delay here too for consistency
     if (!carData || !carData.make || !carData.model || !carData.year) {
         throw new Error('Valid car data (make, model, year) is required.');
     }

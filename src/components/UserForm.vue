@@ -119,8 +119,8 @@
 </template>
 
 <script>
-import userService from '../services/userService.js';
-import carService from '../services/carService.js'; // New
+import userService from '../services/UserService.js';
+import carService from '../services/CarService.js'; // New
 
 export default {
   name: 'UserForm',
@@ -164,7 +164,7 @@ export default {
     }
   },
   async mounted() {
-    this.loading = true; // General loading for the form
+
     const promises = [];
     if (this.isEditing) {
       // loadUser might depend on availableCars, ensure it's loaded first or they are loaded in a way that handles this dependency.

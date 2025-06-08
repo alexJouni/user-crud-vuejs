@@ -43,7 +43,7 @@
 </template>
 
 <script>
-import carService from '../services/carService';
+import carService from '../services/CarService';
 
 export default {
   name: 'CarForm',
@@ -102,8 +102,8 @@ export default {
       else if (this.form.model.trim().length < 1) this.errors.model = 'Le modèle doit avoir au moins 1 caractère.'; // Model can be 1 char e.g. "X"
 
       const year = this.form.year;
-      if (year === null || year === '') this.errors.year = 'L'année est requise.';
-      else if (isNaN(parseInt(year))) this.errors.year = 'L'année doit être un nombre.';
+      if (year === null || year === '') this.errors.year = 'L\'année est requise.';
+      else if (isNaN(parseInt(year))) this.errors.year = 'L\'année doit être un nombre.';
       else if (parseInt(year) < 1900 || parseInt(year) > new Date().getFullYear() + 1) {
         this.errors.year = `L'année doit être entre 1900 et ${new Date().getFullYear() + 1}.`;
       }

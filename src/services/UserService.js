@@ -21,22 +21,21 @@ class UserService {
 
     saveToStorage() {
         localStorage.setItem('users', JSON.stringify(this.users));
+
     }
 
     // Simuler un délai d'API
-    delay(ms = 200) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
+
 
     // GET /users - Récupérer tous les utilisateurs
     async getAllUsers() {
-        await this.delay();
+        //await this.delay();
         return [...this.users];
     }
 
     // GET /users/:id - Récupérer un utilisateur par ID
     async getUserById(id) {
-        await this.delay();
+       // await this.delay();
         const user = this.users.find(u => u.id === parseInt(id));
         if (!user) {
             throw new Error('Utilisateur non trouvé');
@@ -46,7 +45,7 @@ class UserService {
 
     // POST /users - Créer un nouvel utilisateur
     async createUser(userData) {
-        await this.delay();
+        //await this.delay();
 
         // Validation
         if (!userData.nom || !userData.prenom || !userData.email) {
@@ -78,7 +77,7 @@ class UserService {
 
     // PUT /users/:id - Mettre à jour un utilisateur
     async updateUser(id, userData) {
-        await this.delay();
+
 
         const index = this.users.findIndex(u => u.id === parseInt(id));
         if (index === -1) {
@@ -119,7 +118,7 @@ class UserService {
 
     // DELETE /users/:id - Supprimer un utilisateur
     async deleteUser(id) {
-        await this.delay();
+
 
         const index = this.users.findIndex(u => u.id === parseInt(id));
         if (index === -1) {
@@ -133,7 +132,7 @@ class UserService {
 
     // Rechercher des utilisateurs
     async searchUsers(query) {
-        await this.delay();
+
 
         if (!query) {
             return this.getAllUsers();

@@ -1,13 +1,17 @@
-version: '3.8'
-
 services:
-  vue-app:
-    build: .
+  vue-dev:
+    build:
+      context: .
+      target: dev
     ports:
-      - "3000:3000"
+      - "8080:8080"   # accès dev sur localhost:8080
     volumes:
-      - .:/app
+      - ./:/app
       - /app/node_modules
-    environment:
-      - NODE_ENV=development
-    command: npm run dev
+
+  vue-prod:
+    build:
+      context: .
+      target: prod
+    ports:
+      - "8081:80"     # accès prod sur localhost:8081 (nginx écoute sur 80)

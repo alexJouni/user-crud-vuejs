@@ -99,7 +99,7 @@
 </template>
 
 <script>
-    import userService from '../services/userService.js';
+    import userService from '../services/UserService.js';
 
     export default {
         name: 'UserList',
