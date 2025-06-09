@@ -2,10 +2,33 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 
-// We will build the server bundle into dist/server/server-bundle.js
-const serverBundlePath = path.resolve(__dirname, 'dist/server/server-bundle.js');
+// We will build the server bundle into dist/server/server-bundle.mjs
+const serverBundlePath = path.resolve(__dirname, 'dist/server/server-bundle.mjs');
 
 async function createServer() {
+    // Mock localStorage for server-side rendering environment
+    if (typeof global.localStorage === 'undefined') {
+        global.localStorage = {
+            getItem: function (key) {
+                return this[key] || null;
+            },
+            setItem: function (key, value) {
+                this[key] = value.toString();
+            },
+            removeItem: function (key) {
+                delete this[key];
+            },
+            clear: function () {
+                for (var key in this) {
+                    if (this.hasOwnProperty(key) && key !== 'getItem' && key !== 'setItem' && key !== 'removeItem' && key !== 'clear') {
+                        delete this[key];
+                    }
+                }
+            }
+        };
+        console.log('[Server] Mock localStorage created.');
+    }
+
     const app = express();
 
     // Serve static assets from dist/client

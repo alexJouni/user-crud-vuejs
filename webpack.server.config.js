@@ -7,11 +7,14 @@ const webpack = require('webpack');
 module.exports = merge(baseConfig, {
     entry: './src/entry-server.js',
     target: 'node',
-    externals: [nodeExternals()],
+    externals: [nodeExternals({
+        importType: 'module'
+    })],
+    experiments: { outputModule: true },
     output: {
         path: path.resolve(__dirname, 'dist/server'),
-        filename: 'server-bundle.js',
-        libraryTarget: 'commonjs2',
+        filename: 'server-bundle.mjs',
+        library: { type: 'module' },
         clean: true,
     },
     plugins: [
@@ -22,5 +25,5 @@ module.exports = merge(baseConfig, {
             '__VUE_PROD_HYDRATION_MISMATCH_DETAILS__': JSON.stringify(false)
         })
     ],
-    devtool: process.env.NODE_ENV === 'development' ? 'eval-source-map' : false,
+    devtool: process.env.NODE_ENV === 'development' ? 'source-map' : false,
 });

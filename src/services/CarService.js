@@ -1,74 +1,91 @@
-import Car from '../models/Car.js'; // Assuming Car model is from here
+import Car from '../models/Car.js';
 
 class CarService {
   constructor() {
     this.storageKey = 'cars';
-    // Ensure that when loading from storage, we correctly handle IDs and nextId
-    // The map to new Car instances is good.
-    this.cars = this._loadFromStorage();
-    this.nextId = this._getNextId();
+    this.cars = [];
+    this.nextId = 1;
+    console.log('[CarService] Constructor: Initializing...');
 
-    // Sample data if localStorage is empty
-    if (this.cars.length == 0) {
-      this.cars = [
-        // Ensure sample data also uses this.nextId++ for consistency
-        new Car('Toyata', 'Camry', 2021), // ID will be assigned by createCar or similar logic if we make them go through it
-        new Car('Honda', 'Accord', 2022),
-        new Car('Ford', 'Mustang', 2020),
-        new Car('Tesla', 'Model 3', 2023)
-      ];
-      // Assign IDs to sample cars and update nextId properly
-      let currentId = 1;
-      this.cars = this.cars.map(car => new Car(car.make, car.model, car.year)); // Re-init without id first
-
-      // Temporary array to hold cars created via createCar logic for proper ID assignment
-      const tempCars = [];
-      this.cars.forEach(carData => {
-          // Simplified: directly assign ID for sample data for now
-          // In a real scenario, might push through a simplified create.
-          const newCarWithId = new Car(carData.make, carData.model, carData.year);
-          newCarWithId.id = currentId++; // Manually assign ID
-          tempCars.push(newCarWithId);
-      });
-      this.cars = tempCars;
-      this.nextId = currentId; // Set nextId to be after the last manually assigned ID
-      this._saveToStorage();
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      console.log('[CarService] Constructor: Detected browser environment. Attempting to load from localStorage.');
+      this.cars = this._loadFromStorage();
+      if (this.cars.length === 0) {
+        console.log('[CarService] Constructor: localStorage empty, initializing default cars and saving.');
+        this._initializeDefaultCars();
+        this._saveToStorage();
+      } else {
+        console.log(`[CarService] Constructor: Loaded ${this.cars.length} cars from localStorage.`);
+        this.nextId = this._calculateNextId();
+      }
+    } else {
+      console.log('[CarService] Constructor: Detected server environment or localStorage not available. Initializing default cars.');
+      this._initializeDefaultCars();
     }
+    console.log(`[CarService] Constructor: Initialized with ${this.cars.length} cars. Next ID: ${this.nextId}`);
+  }
+
+  _initializeDefaultCars() {
+    console.log('[CarService] _initializeDefaultCars: Setting up default cars.');
+    this.cars = [
+      { make: 'Toyata', model: 'Camry', year: 2021, id: 1 },
+      { make: 'Honda', model: 'Accord', year: 2022, id: 2 },
+      { make: 'Ford', model: 'Mustang', year: 2020, id: 3 },
+      { make: 'Tesla', model: 'Model 3', year: 2023, id: 4 }
+    ].map(c => {
+        const car = new Car(c.make, c.model, c.year);
+        car.id = c.id;
+        return car;
+    });
+    this.nextId = this.cars.length > 0 ? Math.max(...this.cars.map(c => c.id)) + 1 : 1;
+    console.log('[CarService] _initializeDefaultCars: Default cars initialized.');
   }
 
   _loadFromStorage() {
+    console.log('[CarService] _loadFromStorage: Attempting to load from localStorage.');
+    if (typeof localStorage === 'undefined') {
+        console.log('[CarService] _loadFromStorage: localStorage is undefined. Returning empty array.');
+        return [];
+    }
     const storedCars = localStorage.getItem(this.storageKey);
     if (storedCars) {
-      // When loading, Car in models/Car.js expects (make, model, year) for constructor
-      // and id is assigned separately or passed if constructor supported it.
-      // The Car class in models/Car.js has constructor(make, model, year)
-      // It does not take id. Let's adjust how we instantiate.
-      return JSON.parse(storedCars).map(c => {
-        const car = new Car(c.make, c.model, c.year);
-        car.id = c.id; // Assign id property after construction
-        return car;
-      });
+      console.log('[CarService] _loadFromStorage: Found cars in localStorage.');
+      try {
+        return JSON.parse(storedCars).map(c => {
+          const car = new Car(c.make, c.model, c.year);
+          car.id = c.id;
+          return car;
+        });
+      } catch (e) {
+        console.error("[CarService] _loadFromStorage: Error parsing cars from localStorage", e);
+        return [];
+      }
     }
+    console.log('[CarService] _loadFromStorage: No cars found in localStorage.');
     return [];
   }
 
   _saveToStorage() {
+    console.log('[CarService] _saveToStorage: Attempting to save to localStorage.');
+    if (typeof localStorage === 'undefined') {
+        console.log('[CarService] _saveToStorage: localStorage is undefined. Skipping save.');
+        return;
+    }
     localStorage.setItem(this.storageKey, JSON.stringify(this.cars));
+    console.log('[CarService] _saveToStorage: Cars saved to localStorage.');
   }
 
-  _getNextId() {
-    return this.cars.length > 0 ? Math.max(0, ...this.cars.map(c => c.id || 0)) + 1 : 1;
+  _calculateNextId() {
+    const nextId = this.cars.length > 0 ? Math.max(0, ...this.cars.map(c => c.id || 0)) + 1 : 1;
+    console.log(`[CarService] _calculateNextId: Calculated nextId as ${nextId}`);
+    return nextId;
   }
 
-  // Simulates API delay
-  
   async getAllCars() {
-   
-    return this.cars.map(c => ({ ...c })); // Return copies
+    return [...this.cars.map(c => ({ ...c }))]; // Return copies
   }
 
   async getCarById(id) {
-   
     const carId = parseInt(id);
     const car = this.cars.find(c => c.id === carId);
     if (!car) {
@@ -78,7 +95,6 @@ class CarService {
   }
 
   async createCar(carData) {
-   
     if (!carData.make || !carData.model || !carData.year) {
       throw new Error('Make, model, and year are required for a car.');
     }
@@ -91,7 +107,6 @@ class CarService {
       c => c.make === carData.make && c.model === carData.model && c.year === carYear
     );
     if (existingCar) {
-      // As per instruction: "if it exists, just return the existing car object"
       return { ...existingCar };
     }
 
@@ -103,7 +118,6 @@ class CarService {
   }
 
   async updateCar(id, carData) {
-   
     const carId = parseInt(id);
     const index = this.cars.findIndex(c => c.id === carId);
 
@@ -118,7 +132,6 @@ class CarService {
         throw new Error('Year must be a valid number for updating a car.');
     }
 
-    // Check for duplicates if changing to a car that already exists
     const otherCarExists = this.cars.some(
         c => c.id !== carId &&
              c.make === carData.make &&
@@ -129,29 +142,26 @@ class CarService {
         throw new Error('Another car with these details already exists.');
     }
 
-    // Car model constructor is (make, model, year)
     const updatedCarInstance = new Car(carData.make, carData.model, carYear);
-    updatedCarInstance.id = carId; // Keep original ID
+    updatedCarInstance.id = carId;
 
     this.cars[index] = updatedCarInstance;
     this._saveToStorage();
-    return { ...updatedCarInstance }; // Return a copy
+    return { ...updatedCarInstance };
   }
 
   async deleteCar(id) {
-   
     const carId = parseInt(id);
     const index = this.cars.findIndex(c => c.id === carId);
     if (index === -1) {
       throw new Error('Car not found for deletion.');
     }
-    const deletedCar = this.cars.splice(index, 1)[0];
+    const deletedUser = this.cars.splice(index, 1)[0]; // Note: variable name inconsistency from original if it was users
     this._saveToStorage();
-    return { ...deletedCar }; // Return a copy
+    return { ...deletedUser };
   }
 
   async findOrCreateCar(carData) {
-    // Add delay here too for consistency
     if (!carData || !carData.make || !carData.model || !carData.year) {
         throw new Error('Valid car data (make, model, year) is required.');
     }
@@ -166,9 +176,8 @@ class CarService {
              c.year === carYear
     );
     if (existingCar) {
-        return { ...existingCar }; // Return a copy
+        return { ...existingCar };
     }
-    // Call createCar, which handles ID assignment, saving, and returns a copy
     return this.createCar({ make: carData.make, model: carData.model, year: carYear });
   }
 }
