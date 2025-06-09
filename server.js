@@ -84,7 +84,7 @@ async function createServer() {
             // 3. Inject the app-rendered HTML into the template
             // Ensure your template (dist/client/index.html) has <!--vue-ssr-outlet-->
             console.log('[Server] Replacing vue-ssr-outlet...');
-            const html = template.replace(`<!--vue-ssr-outlet-->`, appHtml);
+            const html = template.replace(`__VUE_SSR_OUTLET__`, appHtml);
             console.log('[Server] HTML replaced.');
 
             // 4. Send the rendered HTML to the client
