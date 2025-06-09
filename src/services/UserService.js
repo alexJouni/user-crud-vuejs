@@ -4,24 +4,35 @@ import Car from '../models/Car.js';
 class UserService {
     constructor() {
         // Simuler une base de données locale
-        this.users = JSON.parse(localStorage.getItem('users') || '[]');
-        this.nextId = Math.max(...this.users.map(u => u.id), 0) + 1;
+        if (typeof localStorage !== 'undefined') {
+            this.users = JSON.parse(localStorage.getItem('users') || '[]');
+            this.nextId = Math.max(...this.users.map(u => u.id), 0) + 1;
 
-        // Données d'exemple si pas d'utilisateurs
-        if (this.users.length === 0) {
-            this.users = [
+            // Données d'exemple si pas d'utilisateurs
+            if (this.users.length === 0) {
+                this.users = [
+                    { id: 1, nom: 'Dupont', prenom: 'Jean', email: 'jean.dupont@example.com', age: 30, car: new Car('Toyota', 'Corolla', 2020) },
+                    { id: 2, nom: 'Martin', prenom: 'Marie', email: 'marie.martin@example.com', age: 25, car: new Car('Honda', 'Civic', 2019) },
+                    { id: 3, nom: 'Bernard', prenom: 'Pierre', email: 'pierre.bernard@example.com', age: 35, car: null }
+                ];
+                this.nextId = 4;
+                this.saveToStorage();
+            }
+        } else {
+            // Server-side or localStorage not available
+            this.users = [ // Provide default data for SSR if needed, or keep empty
                 { id: 1, nom: 'Dupont', prenom: 'Jean', email: 'jean.dupont@example.com', age: 30, car: new Car('Toyota', 'Corolla', 2020) },
                 { id: 2, nom: 'Martin', prenom: 'Marie', email: 'marie.martin@example.com', age: 25, car: new Car('Honda', 'Civic', 2019) },
                 { id: 3, nom: 'Bernard', prenom: 'Pierre', email: 'pierre.bernard@example.com', age: 35, car: null }
             ];
             this.nextId = 4;
-            this.saveToStorage();
         }
     }
 
     saveToStorage() {
-        localStorage.setItem('users', JSON.stringify(this.users));
-
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('users', JSON.stringify(this.users));
+        }
     }
 
     // Simuler un délai d'API
