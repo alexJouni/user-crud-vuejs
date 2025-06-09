@@ -21,7 +21,8 @@ COPY . .
 FROM base AS dev
 # Cette étape hérite de WORKDIR /app et de toutes les sources copiées dans 'base'
 ENV NODE_ENV=development
-EXPOSE 8080 # Port du webpack-dev-server
+# Port du webpack-dev-server
+EXPOSE 8080
 # La commande CMD doit être dans le contexte du WORKDIR /app
 CMD ["npx", "webpack-dev-server", "--config", "webpack.client.config.js", "--mode", "development", "--host", "0.0.0.0"]
 
@@ -31,7 +32,8 @@ FROM base AS build
 ENV NODE_ENV=production
 # Assurez-vous que toutes les sources sont là si vous n'avez pas fait COPY . . dans base
 # RUN npm prune --production # Si vous voulez nettoyer les devDependencies avant build (optionnel)
-RUN npm run build # Construit les bundles client et serveur dans /app/dist
+# Construit les bundles client et serveur dans /app/dist
+RUN npm run build
 
 # Étape 4 : Production SSR Node Server
 FROM node:20-alpine AS prod
@@ -40,13 +42,15 @@ ENV NODE_ENV=production
 
 # Copier les fichiers de package et installer uniquement les dépendances de production
 COPY package*.json ./
-RUN npm ci --omit=dev # Installe uniquement les deps de prod en utilisant package-lock.json
+ # Installe uniquement les deps de prod en utilisant package-lock.json
+RUN npm ci --omit=dev
 
 # Copier les artefacts construits depuis l'étape 'build'
 COPY --from=build /app/dist ./dist
 
 # Copier le script serveur qui va exécuter l'application
 COPY server.js .
-
-EXPOSE 3000 # Port sur lequel notre serveur Node.js va écouter
-CMD ["npm", "run", "serve:ssr"] # Lance 'NODE_ENV=production node server.js'
+# Port sur lequel notre serveur Node.js va écouter
+EXPOSE 3000
+# Lance 'NODE_ENV=production node server.js'
+CMD ["npm", "run", "serve:ssr"]
