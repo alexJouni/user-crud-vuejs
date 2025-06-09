@@ -9,7 +9,7 @@ module.exports = merge(baseConfig, {
     output: {
         path: path.resolve(__dirname, 'dist/client'),
         filename: 'bundle.[contenthash].js',
-        publicPath: '/',
+        publicPath: '',
         clean: true,
     },
     plugins: [
